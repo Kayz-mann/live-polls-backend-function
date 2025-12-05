@@ -22,6 +22,24 @@
       ]
     }
   ],
+  "hosting": {
+    "public": "public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "/.well-known/apple-app-site-association",
+        "function": "appleAppSiteAssociation"
+      },
+      {
+        "source": "/poll/**",
+        "function": "poll"
+      }
+    ]
+  },
   "emulators": {
     "functions": {
       "port": 5001
@@ -31,6 +49,9 @@
     },
     "database": {
       "port": 9000
+    },
+    "hosting": {
+      "port": 5000
     },
     "ui": {
       "enabled": true

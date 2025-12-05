@@ -137,3 +137,119 @@ export const helloWorld = onRequest(
     response.send("Hello from Firebase!");
   }
 );
+
+// Serve Apple App Site Association file for universal links
+export const appleAppSiteAssociation = onRequest((request, response) => {
+  const aasa = require("./apple-app-site-association.json");
+  response.setHeader("Content-Type", "application/json");
+  response.status(200).send(aasa);
+});
+
+// Universal link redirect endpoint for sharing polls
+export const poll = onRequest(async (request, response) => {
+  const pollId = request.path.split("/").pop();
+
+  if (!pollId) {
+    response.status(400).send("Poll ID is required");
+    return;
+  }
+
+  // Check if poll exists
+  try {
+    const pollDoc = await db.collection("polls").doc(pollId).get();
+
+    if (!pollDoc.exists) {
+      response.status(404).send("Poll not found");
+      return;
+    }
+
+    const pollData = pollDoc.data();
+
+    // Generate a simple HTML page with meta tags for sharing
+    const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${pollData?.name || "Live Poll"}</title>
+    <meta property="og:title" content="${pollData?.name || "Join this Live Poll"}" />
+    <meta property="og:description" content="Vote now and see results in real-time!" />
+    <meta property="og:type" content="website" />
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+        }
+        .container {
+            max-width: 500px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        h1 {
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+        .poll-id {
+            font-family: 'Courier New', monospace;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-size: 1.1em;
+        }
+        .btn {
+            display: inline-block;
+            background: white;
+            color: #667eea;
+            padding: 15px 30px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 20px;
+            transition: transform 0.2s;
+        }
+        .btn:hover {
+            transform: scale(1.05);
+        }
+        .info {
+            margin-top: 20px;
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 ${pollData?.name || "Live Poll"}</h1>
+        <p>Join this poll and vote in real-time!</p>
+        <div class="poll-id">Poll ID: ${pollId}</div>
+        <p class="info">Total votes: ${pollData?.totalCount || 0}</p>
+        <a href="livepolls://poll/${pollId}" class="btn">Open in LivePolls App</a>
+        <p class="info" style="margin-top: 30px; font-size: 0.8em;">
+            Don't have the app? Download LivePolls to participate!
+        </p>
+    </div>
+</body>
+</html>
+    `;
+
+    response.setHeader("Content-Type", "text/html");
+    response.status(200).send(html);
+  } catch (error) {
+    logger.error("Error fetching poll:", error);
+    response.status(500).send("Error loading poll");
+  }
+});

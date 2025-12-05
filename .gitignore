@@ -71,3 +71,11 @@ AuthKey_*.p8
 
 # dataconnect generated files
 .dataconnect
+
+# Documentation markdown files (exclude from version control)
+# Keep README.md but ignore other documentation files
+*.md
+!README.md
+
+# macOS
+.DS_Store
